@@ -8,7 +8,8 @@ export async function GET(request: NextRequest) {
     const token_hash = searchParams.get('token_hash')
     const type = searchParams.get('type') as EmailOtpType | null
     const code = searchParams.get('code')
-    const next = searchParams.get('next') ?? '/'
+    const nextParam = searchParams.get('next')
+    const safeNext = nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//') ? nextParam : '/'
 
     const supabase = await createClient()
 
@@ -18,14 +19,14 @@ export async function GET(request: NextRequest) {
             token_hash,
         })
         if (!error) {
-            return NextResponse.redirect(new URL(next, request.url))
+            return NextResponse.redirect(new URL(safeNext, request.url))
         }
     }
 
     if (code) {
         const { error } = await supabase.auth.exchangeCodeForSession(code)
         if (!error) {
-            return NextResponse.redirect(new URL(next, request.url))
+            return NextResponse.redirect(new URL(safeNext, request.url))
         }
     }
 

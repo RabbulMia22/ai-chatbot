@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import { getAuthRedirectUrl } from '@/lib/auth/getAuthRedirectUrl'
 import Link from 'next/link'
 import { Bot, Mail, Lock, Loader2, UserPlus, User } from 'lucide-react'
 
@@ -14,6 +15,7 @@ export default function SignupPage() {
     const [error, setError] = useState<string | null>(null)
     const router = useRouter()
     const supabase = createClient()
+    const authRedirectUrl = getAuthRedirectUrl()
 
     const handleSignup = async (e: React.FormEvent) => {
         e.preventDefault()
@@ -25,7 +27,7 @@ export default function SignupPage() {
                 email,
                 password,
                 options: {
-                    emailRedirectTo: `${window.location.origin}/auth/callback`,
+                    emailRedirectTo: authRedirectUrl,
                     data: {
                         full_name: fullName,
                     }
@@ -59,7 +61,7 @@ export default function SignupPage() {
         const { error } = await supabase.auth.signInWithOAuth({
             provider: 'google',
             options: {
-                redirectTo: `${window.location.origin}/auth/callback`,
+                redirectTo: authRedirectUrl,
             },
         })
         if (error) {

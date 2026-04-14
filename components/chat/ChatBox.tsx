@@ -22,11 +22,13 @@ interface Conversation {
 export default function ChatBox({
     initialMessages,
     conversations,
-    activeId
+    activeId,
+    isAuthenticated
 }: {
     initialMessages: Message[]
     conversations: Conversation[]
     activeId?: string
+    isAuthenticated: boolean
 }) {
     const [messages, setMessages] = useState<Message[]>(initialMessages)
     const [input, setInput] = useState('')
@@ -94,6 +96,11 @@ export default function ChatBox({
 
             const data = await response.json()
             if (response.status === 403 && data.error === 'LIMIT_REACHED') {
+                if (data.type === 'login_required') {
+                    router.push('/login?message=Please%20log%20in%20to%20continue%20chatting')
+                    return
+                }
+
                 setLimitType(data.type)
                 setLimitReached(true)
                 setIsLoading(false)
@@ -105,7 +112,7 @@ export default function ChatBox({
 
             setMessages((prev) => [...prev, data.message])
 
-            if (!currentConvId) {
+            if (isAuthenticated && !currentConvId && data.id) {
                 setCurrentConvId(data.id)
                 router.push(`/?id=${data.id}`)
             }
@@ -181,11 +188,19 @@ export default function ChatBox({
                         </h1>
                     </div>
                     <button
-                        onClick={async () => { await supabase.auth.signOut(); router.refresh() }}
+                        onClick={async () => {
+                            if (!isAuthenticated) {
+                                router.push('/login')
+                                return
+                            }
+
+                            await supabase.auth.signOut()
+                            router.refresh()
+                        }}
                         className="text-neutral-400 hover:text-white transition-colors flex items-center gap-2 text-sm font-medium"
                     >
                         <LogOut className="w-4 h-4" />
-                        Logout
+                        {isAuthenticated ? 'Logout' : 'Login'}
                     </button>
                 </header>
 

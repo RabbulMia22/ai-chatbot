@@ -1,12 +1,29 @@
 'use client'
 
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import { getAuthRedirectUrl } from '@/lib/auth/getAuthRedirectUrl'
 import Link from 'next/link'
 import { Bot, Mail, Lock, Loader2, LogIn } from 'lucide-react'
 
 export default function LoginPage() {
+    return (
+        <Suspense fallback={<LoginPageSkeleton />}>
+            <LoginContent />
+        </Suspense>
+    )
+}
+
+function LoginPageSkeleton() {
+    return (
+        <div className="min-h-screen bg-neutral-950 flex items-center justify-center p-4">
+            <div className="w-full max-w-md bg-neutral-900 border border-neutral-800 rounded-2xl p-8 shadow-2xl" />
+        </div>
+    )
+}
+
+function LoginContent() {
     const [email, setEmail] = useState('')
     const [password, setPassword] = useState('')
     const [loading, setLoading] = useState(false)
@@ -17,6 +34,7 @@ export default function LoginPage() {
     const searchParams = useSearchParams()
     const message = searchParams.get('message')
     const supabase = createClient()
+    const authRedirectUrl = getAuthRedirectUrl()
 
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault()
@@ -55,7 +73,7 @@ export default function LoginPage() {
             type: 'signup',
             email: email,
             options: {
-                emailRedirectTo: `${window.location.origin}/auth/callback`,
+                emailRedirectTo: authRedirectUrl,
             },
         })
 
@@ -79,7 +97,7 @@ export default function LoginPage() {
         const { error } = await supabase.auth.signInWithOAuth({
             provider: 'google',
             options: {
-                redirectTo: `${window.location.origin}/auth/callback`,
+                redirectTo: authRedirectUrl,
             },
         })
         if (error) {
